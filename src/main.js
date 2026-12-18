@@ -61,7 +61,7 @@ const skyCanvas = document.createElement('canvas'); skyCanvas.width = 2; skyCanv
 const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
 scene.background = skyTex;
 const DAY = { top: '#b9d3e4', mid: '#e8e1d0', low: '#f3e3c8', fog: '#ecdcc2' };
-const NIGHT = { top: '#0b1424', mid: '#1b2940', low: '#3a3b4a', fog: '#1c2433' };
+const NIGHT = { top: '#03050a', mid: '#0a1220', low: '#2b2422', fog: '#0b0f18' };
 const lerpC = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 scene.fog = new THREE.Fog(DAY.fog, 520, 1500);
 function paintSky(t) {
@@ -454,13 +454,13 @@ let nightT = ui.night ? 1 : 0, nightGoal = nightT;
 function applyNight(t) {
   nightU.value = t;
   paintSky(t);
-  hemi.color.copy(lerpC('#fff4e0', '#7d8db0', t)); hemi.groundColor.copy(lerpC('#8a7358', '#141820', t)); hemi.intensity = THREE.MathUtils.lerp(1.25, 0.32, t);
-  sun.color.copy(lerpC('#fff0d2', '#9fb4dd', t)); sun.intensity = THREE.MathUtils.lerp(3.4, 0.22, t);
-  moonFill.intensity = 0.25 * t;
-  renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 0.95, t);
-  bulbMat.emissiveIntensity = 2.2 * t; glowMat.opacity = 0.55 * t; cars.head.opacity = t;
-  nightLights.forEach(([l, i]) => l.intensity = i * t);
-  bloom.strength = 0.42 * t; bloom.enabled = t > 0.02;
+  hemi.color.copy(lerpC('#fff4e0', '#7d8db0', t)); hemi.groundColor.copy(lerpC('#8a7358', '#141820', t)); hemi.intensity = THREE.MathUtils.lerp(1.25, 0.20, t);
+  sun.color.copy(lerpC('#fff0d2', '#9fb4dd', t)); sun.intensity = THREE.MathUtils.lerp(3.4, 0.10, t);
+  moonFill.intensity = 0.34 * t;
+  renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 0.38, t);
+  bulbMat.emissiveIntensity = 4.4 * t; glowMat.opacity = 0.55 * t; cars.head.opacity = t;
+  nightLights.forEach(([l, i]) => l.intensity = i * 2.6 * t);
+  bloom.strength = 0.62 * t; bloom.enabled = t > 0.02;
   ui.root.classList.toggle('night', t > 0.5);
 }
 
