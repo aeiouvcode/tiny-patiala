@@ -32,6 +32,13 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 host.prepend(renderer.domElement);
+// The canvas is the control surface, so it takes focus and carries its own
+// instructions. role=application hands the arrow keys to the scene instead of the
+// screen reader's own navigation. Purely additive: nothing here paints.
+renderer.domElement.tabIndex = 0;
+renderer.domElement.setAttribute('role', 'application');
+renderer.domElement.setAttribute('aria-label', 'Tiny Patiala: a 3D model of the old city around Qila Mubarak. Arrow keys turn and tilt the view, plus and minus zoom, N switches between daylight and after dark.');
+renderer.domElement.classList.add('stage');
 
 const scene = new THREE.Scene();
 const world = new THREE.Group();
@@ -470,11 +477,34 @@ sizeTilt(); applyNight(nightT);
 const modeBtn = $(ui.modeSel || '#mode');
 function setModeLabel() { modeBtn.textContent = nightGoal ? 'Daylight' : 'After dark'; modeBtn.setAttribute('aria-pressed', String(!!nightGoal)); }
 setModeLabel();
-modeBtn.addEventListener('click', () => { nightGoal = nightGoal ? 0 : 1; setModeLabel(); ui.onNight && ui.onNight(!!nightGoal); });
+modeBtn.addEventListener('click', () => { nightGoal = nightGoal ? 0 : 1; setModeLabel(); ui.onNight && ui.onNight(!!nightGoal); say(nightGoal ? 'After dark' : 'Daylight'); });
+
+// ---------- keyboard and screen-reader parity ----------
+// A polite live region reports what a keyboard action did, and the kite gets a
+// real button so it is not five taps away from a keyboard user. Both are
+// visually hidden: a touch user sees exactly what they saw before.
+const announce = document.createElement('div');
+announce.className = 'a11y-only';
+announce.setAttribute('role', 'status');
+announce.setAttribute('aria-live', 'polite');
+host.appendChild(announce);
+function say(msg) { announce.textContent = msg; }
+const eggBtn = document.createElement('button');
+eggBtn.type = 'button';
+eggBtn.className = 'a11y-only';
+eggBtn.textContent = 'Look for the kite';
+eggBtn.addEventListener('click', () => showSecret());
+host.appendChild(eggBtn);
 let taps = 0, tapTimer = 0, egg = null;
+function showSecret() {
+  if (egg) return;
+  $('.secret').classList.add('show'); setTimeout(() => $('.secret').classList.remove('show'), 4200);
+  egg = makeKite('#c9a227', 0, -120, 40, 2.4); egg.egg = 0;
+  say('A little Patiala kite found you.');
+}
 $(ui.titleSel || '.hud h1').addEventListener('click', () => {
   clearTimeout(tapTimer); tapTimer = setTimeout(() => taps = 0, 1600);
-  if (++taps === 5 && !egg) { $('.secret').classList.add('show'); setTimeout(() => $('.secret').classList.remove('show'), 4200); egg = makeKite('#c9a227', 0, -120, 40, 2.4); egg.egg = 0; }
+  if (++taps === 5) showSecret();
 });
 // controls: drag to turn and tilt, wheel or pinch to zoom
 const ptrs = new Map(); let pinch0 = 0, dist0 = 0;
@@ -490,7 +520,19 @@ el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 el.addEventListener('wheel', e => { e.preventDefault(); view.dist = clampDist(view.dist * (1 + e.deltaY * 0.001)); hint(); }, { passive: false });
 function clampDist(d) { const base = frameDist(); return Math.max(base * 0.45, Math.min(base * 1.6, d)); }
 function hint() { ui.root.classList.add('touched'); }
-host.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') view.theta += 0.12; if (e.key === 'ArrowRight') view.theta -= 0.12; if (e.key === 'n') modeBtn.click(); });
+host.addEventListener('keydown', e => {
+  const k = e.key;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (k === 'ArrowLeft') { view.theta += 0.12; say('Turned left'); }
+  else if (k === 'ArrowRight') { view.theta -= 0.12; say('Turned right'); }
+  else if (k === 'ArrowUp') { view.phi = Math.max(0.55, Math.min(1.18, view.phi - 0.06)); say('Tilted up'); }
+  else if (k === 'ArrowDown') { view.phi = Math.max(0.55, Math.min(1.18, view.phi + 0.06)); say('Tilted down'); }
+  else if (k === '+' || k === '=') { view.dist = clampDist(view.dist / 1.12); say('Zoomed in'); }
+  else if (k === '-' || k === '_') { view.dist = clampDist(view.dist * 1.12); say('Zoomed out'); }
+  else if (k === 'n' || k === 'N') modeBtn.click();
+  else return;
+  if (e.target === el) e.preventDefault();
+});
 function onResize() { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); composer.setSize(W(), H()); bloom.resolution.set(W() / 2, H() / 2); view.dist = clampDist(view.dist); sizeTilt(); }
 addEventListener('resize', onResize);
 
